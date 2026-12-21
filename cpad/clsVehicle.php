@@ -70,6 +70,48 @@ class Vehicle {
         return str_pad("$number", $count, '0', STR_PAD_LEFT);
     }
 
+    /**
+     * Stock ID No is typed by the client, never generated. "SBCL 1234",
+     * "sbcl-1234", "SBCL1234" and "1234" all become "SBCL 1234".
+     *
+     * @return string|null|false normalised value, null when blank, false when invalid
+     */
+    public static function normalizeStockNo($raw) {
+        if (!is_scalar($raw) && $raw !== null) {
+            return false;
+        }
+        $raw = trim((string) $raw);
+        if ($raw === '') {
+            return null;
+        }
+        return preg_match('/^(?:SBCL[\s\-]*)?([0-9]{1,20})$/i', $raw, $m) ? 'SBCL ' . $m[1] : false;
+    }
+
+    /**
+     * Validates a typed Stock ID No, including that no other non-deleted
+     * vehicle already uses it. It is optional, so blank is always fine.
+     *
+     * @return string|null HTML-safe error message, or null when it is fine
+     */
+    public static function getStockNoError($raw, $excludeId = 0) {
+        $stockNo = self::normalizeStockNo($raw);
+        if ($stockNo === null) {
+            return null;
+        }
+        if ($stockNo === false) {
+            $typed = is_scalar($raw) ? htmlspecialchars((string) $raw, ENT_QUOTES, 'UTF-8') : '';
+            return '"' . $typed . '" is not a valid Stock ID No. Use SBCL followed by the number, for example SBCL 1234.';
+        }
+        $cdb = new ControlPadDB();
+        $stmt = $cdb->dbh->prepare("SELECT `Id`, chasi FROM advert WHERE stock_no = ? AND (status IS NULL OR status <> 0) AND `Id` <> ? LIMIT 1");
+        $stmt->execute(array($stockNo, (int) $excludeId));
+        if ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            return $stockNo . ' is already used by vehicle Ref # ' . (int) $row['Id'] .
+                    ' (chassis ' . htmlspecialchars((string) $row['chasi'], ENT_QUOTES, 'UTF-8') . ').';
+        }
+        return null;
+    }
+
     public static function createUrl($row, $name = 0) {
         $page = "used-japanese-vehicle-details.php";
         // CommonBase::getServer() already ends in "/" - the extra "/" here
@@ -100,6 +142,10 @@ class Vehicle {
     public static function getAll_vehicle_search($get_arr, $quary_ser = false, $includeSold = false) {
         $Stock = $Category = $Make = $Model = $BodyType = $Transmission = $FuelType = $BaseColur = null;
         $ys = $ye = $key = $chasi = $id = $std = $ed = null;
+        $stock_no = null;
+        // $get_arr is the raw query string: it must not be able to switch on
+        // the admin-only options passed in as this function's own arguments.
+        unset($get_arr['includeSold'], $get_arr['quary_ser']);
         extract($get_arr);
 
         $q = " select a.* from advert a WHERE a.status = 1 ";
@@ -107,6 +153,13 @@ class Vehicle {
             $q .= " and a.flow = 1 ";
         }
         $value = array();
+
+        // Stock ID No is internal, so only the admin search can filter by it.
+        if ($includeSold && is_string($stock_no) && trim($stock_no) !== '') {
+            $stockSearch = preg_replace('/^SBCL[\s\-]*(?=[0-9])/i', '', trim($stock_no));
+            $q .= "AND a.stock_no LIKE ? ";
+            array_push($value, '%' . addcslashes($stockSearch, '%_\\') . '%');
+        }
 
         if ($Stock != null) {
             $q .= "AND a.fk_stock = ? ";

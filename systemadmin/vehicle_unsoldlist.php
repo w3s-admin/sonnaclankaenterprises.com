@@ -86,6 +86,7 @@ $stmt = Vehicle::getALLUNSOLD();
                                         <thead>
                                             <tr>
                                                 <th>Ref</th>
+                                                <th>Stock ID No</th>
                                                 <th>Make</th>
                                                 <th>Model</th>
                                                 <th>Chasis</th>
@@ -112,6 +113,7 @@ $stmt = Vehicle::getALLUNSOLD();
                                             ?>
                                             <tr>
                                                 <td><?= $vehicle_details['Id'] ?></td>
+                                                <td><?= htmlspecialchars($vehicle_details['stock_no'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
                                                 <td><?= Vehicle::getname($vehicle_details['fk_make'], "make") ?></td>
                                                 <td><?= Vehicle::getname($vehicle_details['fk_model'], "model") ?></td>
                                                 <td><?= htmlspecialchars($vehicle_details['chasi'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>

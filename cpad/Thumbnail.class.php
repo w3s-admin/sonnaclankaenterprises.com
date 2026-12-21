@@ -1,4 +1,4 @@
-<?
+<?php
 /**
 *This is a class that can process an image on the fly by either generate a thumbnail, apply an watermark to the image, or resize it.
 *
@@ -144,9 +144,10 @@ class Thumbnail {
 
     /**
     *@access public
-    *@var string [OPTIONAL] set maximun memory usage, default 8 MB ('8M'). (use '16M' for big images)
+    *@var string highest memory_limit this class may raise PHP to when a large photo
+    *            needs it. It never lowers the limit already in force.
     **/
-    var $memory_limit='32M';
+    var $memory_limit='512M';
 
     /**
     *@access public
@@ -159,6 +160,13 @@ class Thumbnail {
     *@var string  errors mensage
     **/
     var $error_msg='';
+
+    /**
+    *@access public
+    *@var string '' | 'unsupported' | 'corrupt' | 'memory' | 'write' - machine-readable
+    *            companion to $error_msg
+    **/
+    var $error_code='';
 
 
     /**
@@ -174,44 +182,108 @@ class Thumbnail {
     *@return boolean
     **/
 	function __construct($imgfile) 	{
-    	$img_info =  getimagesize( $imgfile );
-        //detect image format
-        switch( $img_info[2] ){
-	    		case 2:
-	    			//JPEG
-	    			$this->img["format"]="JPEG";
-	    			$this->img["src"] = ImageCreateFromJPEG ($imgfile);
-        		break;
-	    		case 3:
-	    			//PNG
-	    			$this->img["format"]="PNG";
-	    			$this->img["src"] = ImageCreateFromPNG ($imgfile);
-                    $this->img["des"] =  $this->img["src"];
-  	    		break;
-	    		case 18:
-	    			// WEBP - very common now from phone screenshots/exports
-	    			// and camera apps; this class silently rejected it before,
-	    			// with no explanation surfaced anywhere the uploader could
-	    			// see.
-	    			$this->img["format"]="JPEG";
-	    			$this->img["src"] = function_exists('imagecreatefromwebp') ? ImageCreateFromWebP($imgfile) : false;
-	    			if (!$this->img["src"]) {
-	    				$this->error_msg="Not Supported File";
-	    				return false;
-	    			}
-                    $this->img["des"] =  $this->img["src"];
-  	    		break;
-	    		default:
-	                $this->error_msg="Not Supported File";
-	 				return false;
-	    }//case
-		$this->img["x"] = $img_info[0];  //original dimensions
-		$this->img["y"] = $img_info[1];
-        $this->img["x_thumb"]= $this->img["x"];  //thumbnail dimensions
-        $this->img["y_thumb"]= $this->img["y"];
-        $this->img["des"] =  $this->img["src"]; // thumbnail = original
-		return true;
+        // A constructor cannot return a failure, so problems are reported through
+        // $error_code / $error_msg; size(), process() and save() then do nothing
+        // and return false instead of crashing on a missing image.
+        $img_info = @getimagesize($imgfile);
+        if ($img_info === false) {
+            $this->fail('unsupported', 'Not Supported File');
+            return;
+        }
+
+        $loaders = array(
+            IMAGETYPE_JPEG => array('JPEG', 'imagecreatefromjpeg'),
+            IMAGETYPE_PNG  => array('PNG',  'imagecreatefrompng'),
+            IMAGETYPE_GIF  => array('GIF',  'imagecreatefromgif'),
+            IMAGETYPE_WEBP => array('WEBP', 'imagecreatefromwebp'),
+        );
+        if (defined('IMAGETYPE_AVIF')) {
+            $loaders[IMAGETYPE_AVIF] = array('AVIF', 'imagecreatefromavif');
+        }
+        if (!isset($loaders[$img_info[2]]) || !function_exists($loaders[$img_info[2]][1])) {
+            $this->fail('unsupported', 'Not Supported File');
+            return;
+        }
+        if ($img_info[0] < 1 || $img_info[1] < 1) {
+            $this->fail('corrupt', 'Damaged image file');
+            return;
+        }
+        // Running out of memory is fatal in PHP and cannot be caught, so check first.
+        if (!$this->ensureMemory($img_info[0], $img_info[1])) {
+            $this->fail('memory', 'Image dimensions are too large');
+            return;
+        }
+
+        list($format, $loader) = $loaders[$img_info[2]];
+        $src = @$loader($imgfile);
+        if (!($src instanceof \GdImage)) {
+            $this->fail('corrupt', 'Damaged image file');
+            return;
+        }
+        $this->img["format"] = $format;
+        $this->img["src"] = $src;
+        $this->img["x"] = imagesx($src);  //original dimensions
+        $this->img["y"] = imagesy($src);
+        $this->img["x_thumb"] = $this->img["x"];  //thumbnail dimensions
+        $this->img["y_thumb"] = $this->img["y"];
+        $this->img["des"] = $src; // thumbnail = original
 	}
+
+    /**
+    *@access private
+    **/
+    function fail($code, $msg) {
+        $this->error_code = $code;
+        $this->error_msg = $msg;
+        return false;
+    }
+
+    /**
+    *True once a source image has been decoded successfully
+    *@access public
+    *@return boolean
+    **/
+    function isLoaded() {
+        return isset($this->img["src"]) && $this->img["src"] instanceof \GdImage;
+    }
+
+    /**
+    *Bytes in a php.ini size such as "128M"; -1 / 0 mean unlimited
+    *@access private
+    **/
+    static function iniBytes($value) {
+        $value = trim((string) $value);
+        $number = (float) $value;
+        switch (strtolower(substr($value, -1))) {
+            case 'g': $number *= 1024; // fall through
+            case 'm': $number *= 1024; // fall through
+            case 'k': $number *= 1024;
+        }
+        return $number;
+    }
+
+    /**
+    *Makes sure an image of this size can be decoded, raising memory_limit (never
+    *lowering it) up to $this->memory_limit when required.
+    *@access private
+    *@return boolean
+    **/
+    function ensureMemory($width, $height) {
+        $limit = self::iniBytes(ini_get('memory_limit'));
+        if ($limit <= 0) {
+            return true;
+        }
+        // GD keeps 4 bytes per pixel, plus decoder overhead and the resized copy.
+        $needed = memory_get_usage(true) + $width * $height * 5 + 16 * 1048576;
+        if ($needed <= $limit) {
+            return true;
+        }
+        if ($needed > self::iniBytes($this->memory_limit)) {
+            return false;
+        }
+        @ini_set('memory_limit', (string) (int) ceil($needed));
+        return self::iniBytes(ini_get('memory_limit')) >= $needed;
+    }
 
     /**
     *set height for thumbnail
@@ -290,6 +362,9 @@ class Thumbnail {
     *@return boolean
     **/
 	function size($size_x,$size_y)   {
+		if (!$this->isLoaded()) {
+			return false;
+		}
 		//size
 		if ( (($this->img["x"])/$size_x) >=  (($this->img["y"])/$size_y) ) {
     		$this->size_width($size_x);
@@ -343,19 +418,23 @@ class Thumbnail {
             // return value - previously save() still reported success here,
             // letting a non-image upload (or one with a corrupt/unsupported
             // format) persist under the web root with nothing left to catch it.
-            $this->error_msg = 'Not Supported File';
+            if ($this->error_code === '') {
+                $this->fail('unsupported', 'Not Supported File');
+            }
             return false;
         }
         if ($this->output_format=="PNG") { //PNG
-    	    $ok = imagePNG($this->img["des"],"$save");
+    	    $ok = @imagePNG($this->img["des"],"$save");
     	} else {
            imageinterlace( $this->img["des"], $this->jpeg_progressive);
-           $ok = imageJPEG($this->img["des"],"$save",$this->quality);
+           $ok = @imageJPEG($this->img["des"],"$save",$this->quality);
         }
-        if (!$ok) {
-            $this->error_msg = 'Failed to write image file';
+        // A full disk can still leave a zero-byte file behind.
+        clearstatcache(true, "$save");
+        if (!$ok || !is_file("$save") || filesize("$save") < 1) {
+            return $this->fail('write', 'Failed to write image file');
         }
-        return $ok;
+        return true;
 	}
 
     /**
@@ -365,11 +444,24 @@ class Thumbnail {
     **/
     function process () {
 
-        ini_set('memory_limit',$this->memory_limit);
-        ini_set('max_execution_time',$this->max_execution_time);
+        if (!$this->isLoaded()) {
+            return false;
+        }
+        if ((int) ini_get('max_execution_time') > 0) {
+            @set_time_limit(max((int) $this->max_execution_time, (int) ini_get('max_execution_time')));
+        }
 
-        $X_des =$this->img["x_thumb"];
-        $Y_des =$this->img["y_thumb"];
+        // Whole pixels, and never 0 (a very long, thin picture).
+        $X_des = $this->img["x_thumb"] = max(1, (int) round($this->img["x_thumb"]));
+        $Y_des = $this->img["y_thumb"] = max(1, (int) round($this->img["y_thumb"]));
+
+        // The watermark is optional: a blank setting (which arrives here as the
+        // folder "../"), a missing file or a non-PNG must not stop the upload.
+        $watermark = ($this->img_watermark != '' && is_file($this->img_watermark)) ? @imagecreatefrompng($this->img_watermark) : false;
+        $has_watermark = $watermark instanceof \GdImage;
+        if ($has_watermark) {
+            $this->img["watermark"] = $watermark;
+        }
 
    		//if ($this->checkgd2()) {
         $gd_version=$this->gdVersion();
@@ -389,8 +481,7 @@ class Thumbnail {
                     $this->imageCopyResampleBicubic($this->img["des"], $this->img["src"], 0, 0, 0, 0, $X_des, $Y_des, $this->img["x"], $this->img["y"]);
                 }
 
-                if ($this->img_watermark!='' && file_exists($this->img_watermark)) {
-                    $this->img["watermark"]=ImageCreateFromPNG ($this->img_watermark);
+                if ($has_watermark) {
                     $this->img["x_watermark"] =imagesx($this->img["watermark"]);
                     $this->img["y_watermark"] =imagesy($this->img["watermark"]);
                     imagecopyresampled ($this->img["des"], $this->img["watermark"], $this->calc_position_H (), $this->calc_position_V (), 0, 0, $this->img["x_watermark"], $this->img["y_watermark"],$this->img["x_watermark"], $this->img["y_watermark"]);
@@ -406,14 +497,13 @@ class Thumbnail {
                     $txt_color=imageColorAllocate($this->img["des"] ,$red, $green, $blue);
                 }
                 // pre copy image, allocating color of water mark, GD < 2 can't resample colors
-                if ($this->img_watermark!='' && file_exists($this->img_watermark)) {
-                    $this->img["watermark"]=ImageCreateFromPNG ($this->img_watermark);
+                if ($has_watermark) {
                     $this->img["x_watermark"] =imagesx($this->img["watermark"]);
                     $this->img["y_watermark"] =imagesy($this->img["watermark"]);
                     imagecopy ($this->img["des"], $this->img["watermark"], $this->calc_position_H (), $this->calc_position_V (), 0, 0, $this->img["x_watermark"], $this->img["y_watermark"]);
                 }
                 imagecopyresized ($this->img["des"], $this->img["src"], 0, 0, 0, 0, $X_des, $Y_des, $this->img["x"], $this->img["y"]);
-                @imagecopy ($this->img["des"], $this->img["watermark"], $this->calc_position_H (), $this->calc_position_V (), 0, 0, $this->img["x_watermark"], $this->img["y_watermark"]);
+                if ($has_watermark) imagecopy ($this->img["des"], $this->img["watermark"], $this->calc_position_H (), $this->calc_position_V (), 0, 0, $this->img["x_watermark"], $this->img["y_watermark"]);
                 if ($this->txt_watermark!='' ) {
                     imagestring ( $this->img["des"], $this->txt_watermark_font, $this->calc_text_position_H() , $this->calc_text_position_V(), $this->txt_watermark, $txt_color); // $this->txt_watermark_color);
                 }
@@ -421,7 +511,7 @@ class Thumbnail {
         $this->img["src"]=$this->img["des"];
         $this->img["x"]= $this->img["x_thumb"];  
         $this->img["y"]= $this->img["y_thumb"];
-
+        return true;
     }
 
     /**
@@ -510,7 +600,7 @@ class Thumbnail {
         $W = $this->img["x_thumb"];
         switch ($this->img_watermark_Haling) {
              case 'CENTER':
-                 $x = $W/2-$W_mark/2;
+                 $x = (int) ($W/2-$W_mark/2);
                  break;
              case 'RIGHT':
                  $x = $W-$W_mark;
@@ -532,7 +622,7 @@ class Thumbnail {
         $H = $this->img["y_thumb"];
         switch ($this->img_watermark_Valing) {
              case 'CENTER':
-                 $y = $H/2-$H_mark/2;
+                 $y = (int) ($H/2-$H_mark/2);
                  break;
              case 'BOTTOM':
                  $y = $H-$H_mark;

@@ -104,7 +104,9 @@ CREATE TABLE `advert` (
   `fk_engine_capacity` int(11) DEFAULT NULL,
   `description` text DEFAULT NULL,
   `fk_price_per` int(11) DEFAULT NULL,
-  PRIMARY KEY (`Id`)
+  `stock_no` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`Id`),
+  KEY `idx_advert_stock_no` (`stock_no`)
 ) ENGINE=MyISAM AUTO_INCREMENT=72 DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

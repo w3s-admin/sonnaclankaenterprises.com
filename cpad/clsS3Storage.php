@@ -3,7 +3,6 @@
 require_once __DIR__ . '/bootstrap.php';
 
 use Aws\S3\S3Client;
-use Aws\S3\Exception\S3Exception;
 
 /**
  * Thin wrapper around the AWS SDK S3 client. All credentials/config come
@@ -68,7 +67,7 @@ class S3Storage {
             }
             self::client()->putObject($args);
             return self::buildUrl($key);
-        } catch (S3Exception $e) {
+        } catch (\Throwable $e) {
             error_log('S3 upload failed for ' . $key . ': ' . $e->getMessage());
             return null;
         }
@@ -112,7 +111,7 @@ class S3Storage {
                 'Key'    => $key,
             ]);
             return true;
-        } catch (S3Exception $e) {
+        } catch (\Throwable $e) {
             error_log('S3 delete failed for ' . $key . ': ' . $e->getMessage());
             return false;
         }
@@ -137,7 +136,9 @@ class S3Storage {
      * the images/documents this app handles).
      */
     public static function getObject($key) {
+        $logKey = preg_replace('/[\x00-\x1F\x7F]/', '', substr((string) $key, 0, 300));
         if (!self::isConfigured()) {
+            error_log('S3 read failed for ' . $logKey . ': AWS settings are not loaded (check .env and vendor/)');
             return null;
         }
         try {
@@ -149,7 +150,8 @@ class S3Storage {
                 'body'         => (string) $result['Body'],
                 'content_type' => $result['ContentType'] ?? 'application/octet-stream',
             ];
-        } catch (S3Exception $e) {
+        } catch (\Throwable $e) {
+            error_log('S3 read failed for ' . $logKey . ': ' . $e->getMessage());
             return null;
         }
     }

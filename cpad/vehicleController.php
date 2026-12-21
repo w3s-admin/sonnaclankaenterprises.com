@@ -10,6 +10,7 @@ require_once 'common/HTTP_Upload.php';
 require_once 'Thumbnail.class.php';
 require_once 'clsFrontVehicle.php';
 require_once 'clsS3Storage.php';
+require_once 'clsVehicleImage.php';
 
 
 $myCon = new ControlPadDB;
@@ -41,6 +42,15 @@ $isAdminOnlyRequest = ($_SERVER['REQUEST_METHOD'] === 'POST') || isset($_GET['ca
 if ($isAdminOnlyRequest) {
     CommonBase::IsAdminUser();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        // Too many/too large photos: PHP has already dropped the whole form, so
+        // there is nothing to act on - say so instead of "Security Check Failed".
+        $oversizedPost = VehicleImage::oversizedPostMessage();
+        if ($oversizedPost !== null) {
+            http_response_code(413);
+            echo CommonBase::createMassageDiv('err', 'Upload Too Large', $oversizedPost
+                    . '<br /><a href="javascript:history.back()">Go back</a>');
+            exit;
+        }
         CommonBase::requireValidCsrf();
     }
 }
@@ -70,6 +80,7 @@ extract($_GET, EXTR_SKIP);
 // PHP 8 just stopped staying quiet about it). `??=` fills each with null
 // without ever overriding a value that WAS submitted.
 $Stock ??= null;
+$stock_no ??= null;
 $vtype ??= null;
 $Make ??= null;
 $Model ??= null;
@@ -174,6 +185,10 @@ $EngineCapacity = CommonBase::decrypt(${'fk_engine_capacity'});
         $pro_save_msg =
                 CommonBase::createMassageDiv(
                         $type = 'err', $headding = "Please Add Special Offer Tick !", $massage = '', 100);
+    } elseif (($stockNoError = Vehicle::getStockNoError($stock_no)) !== null) {
+        $pro_save_msg =
+                CommonBase::createMassageDiv(
+                        $type = 'err', $headding = "Check the Stock ID No", $massage = $stockNoError, 100);
     } else {
         $allfiles = $allfiles ?? array();
         $img1 = $allfiles[0] ?? "na.jpg";
@@ -193,8 +208,8 @@ $EngineCapacity = CommonBase::decrypt(${'fk_engine_capacity'});
             fk_body_type, chasi, fk_engine_capacity, fk_transmission, fk_fuel, hybrid, fk_color, acolor, grade, 
             yearmonth, mileage, price, highestoffer, ac, ps, pw, pm, `abs`, tv, cd, dvd, aw, airbag, 
             r_camera, foglamp, sunroof, leather, winkermirror, rearwiper, skey, other_op, imgpath, 
-            image1, image2, image3, image4, available, active, status, addu, addt, search,`ref` , fk_category,registed_number,fk_price_type,special_offer,special_offer_price,fk_mileage) 
-            VALUES (?,?,?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 1, ?, ?,? ,?,?,?,?,?,?,?)";
+            image1, image2, image3, image4, available, active, status, addu, addt, search,`ref` , fk_category,registed_number,fk_price_type,special_offer,special_offer_price,fk_mileage,stock_no)
+            VALUES (?,?,?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 1, ?, ?,? ,?,?,?,?,?,?,?,?)";
         $stmt = $dbh->prepare($quary);
 
         $done = $stmt->execute(array(
@@ -250,6 +265,7 @@ $EngineCapacity = CommonBase::decrypt(${'fk_engine_capacity'});
             $so,
             $so_price,
             CommonBase::decrypt($fk_mileage),
+            Vehicle::normalizeStockNo($stock_no),
         ));
         // var_dump($done);exit;
         if ($done) {
@@ -266,116 +282,46 @@ if (isset($_POST['v_save_image'])) {
     $last_id = CommonBase::decrypt($adId);
 
     if (is_numeric($last_id)) {
-        $upload = new http_upload('en');
-        $file = $upload->getFiles();
-        $allfiles = array();
-        $fcount = FALSE;
-        foreach ($file as $currentFile) {
-            $t = array("jpg", "png", "gif", "webp", "JPG", "JPEG");
-            //$currentFile->_chmod
-            $currentFile->setValidExtensions($t, $mode = 'accept');
-            if (PEAR::isError($currentFile)) {
-                //error of file
-            } elseif ($currentFile->isValid()) {
-                $currentFile->setName('real');
-                //   $final_dir = $this->getDir($posision_cr);
-
-                $dest_dir = '../admincontent/v_img/default/';
-                if (@!is_dir($dest_dir)) {
-                    mkdir($dest_dir);
-                }
-                $dest_name = $currentFile->moveTo($dest_dir);
-                if (PEAR::isError($dest_name)) {
-                    //  $this->setError($dest_name->getMessage());
-                    error_log('File upload error: ' . $dest_name->getMessage());
-                } else {
-                    $realname = $currentFile->getProp('real');
-                    $imgfullPath = $dest_dir . $dest_name;
-                    $arr_f['name'] = $dest_name;
-                    $arr_f['path'] = $dest_dir;
-                    array_push($allfiles, $arr_f);
-                    $fcount = true;
-                }
-            } else {
-                //no file
-            }
-        }
-
-        if (empty($allfiles)) {
-            // Previously silent: a rejected/failed upload (wrong file type,
-            // nothing selected, move-to-disk failure) left $allfiles empty,
-            // so the code below - which only ever reports success and only
-            // runs inside a loop over $allfiles - had nothing to say, and
-            // the page just re-rendered with no indication anything went
-            // wrong. Surface it instead of leaving the admin guessing.
-            $shop_save_msg = CommonBase::createMassageDiv(
-                    $type = 'err', $headding = 'Image Not Saved',
-                    $massage = 'No image was uploaded. Check that a file was selected and that it is a JPG, PNG, GIF or WEBP.', 150);
-        }
-
+        // Only images whose thumbnail and full-size file really exist come back
+        // in 'saved', so a row can never point at a missing file.
+        $imageResult = VehicleImage::processUploads(1140, 660);
+        $imageErrors = $imageResult['errors'];
+        $imageCount = 0;
         $stmt = $dbh->prepare("Insert into advert_images(fk_advert,image_name,mpath,tpath,`_status`) VALUES(?,?,?,?,1)");
-        foreach ($allfiles as $key => $value) {
-            if (file_exists($value['path'] . $value['name'])) {
-                $tempName = $value['name'];
-                $thumb = new Thumbnail($value['path'] . $value['name']);         // Contructor and set source image file
-                $thumb->img_watermark = "../" . $_SESSION['app_pro']['img_watermark_thumb'];     // [OPTIONAL] set watermark source file, only PNG format [RECOMENDED ONLY WITH GD 2 ]
-                $thumb->size(350, 200);                  // [OPTIONAL] set the biggest width and height for thumbnail
-                $thumb->quality = 90;
-                $thumb->img_watermark_Valing = 'BOTTOM';        // [OPTIONAL] set watermark vertical position, TOP | CENTER | BOTTOM
-                $thumb->img_watermark_Haling = 'RIGHT';
-                $thumb->process();               // generate image
-                $thumbLocalPath = "../admincontent/v_img/thumb/" . $tempName;
-                $status = $thumb->save($thumbLocalPath);            // save your thumbnail to file
-                if ($status) {
-                    $tempName = $value['name'];
-                    $thumb = new Thumbnail($value['path'] . $value['name']);         // Contructor and set source image file
-                    $thumb->img_watermark = "../" . $_SESSION['app_pro']['img_watermark'];       // [OPTIONAL] set watermark source file, only PNG format [RECOMENDED ONLY WITH GD 2 ]
-                    $thumb->size(1140, 660);                  // [OPTIONAL] set the biggest width and height for thumbnail
-                    $thumb->quality = 90;
-                    $thumb->img_watermark_Valing = 'BOTTOM';        // [OPTIONAL] set watermark vertical position, TOP | CENTER | BOTTOM
-                    $thumb->img_watermark_Haling = 'RIGHT';
-                    $thumb->process();               // generate image
-                    $mainLocalPath = "../admincontent/v_img/" . $tempName;
-                    $status = $thumb->save($mainLocalPath);            // save your thumbnail to file
-                }
-
-                // S3 when configured (see cpad/clsS3Storage.php); falls back
-                // to the existing local admincontent/ storage otherwise, so
-                // this keeps working in environments without S3 set up.
-                $mpath = "admincontent/v_img/";
-                $tpath = "admincontent/v_img/thumb/";
-                if (S3Storage::isConfigured() && $status) {
-                    $mainUpload = S3Storage::uploadSplit($mainLocalPath, 'vehicles/main', $tempName, 'image/jpeg');
-                    $thumbUpload = S3Storage::uploadSplit($thumbLocalPath, 'vehicles/thumb', $tempName, 'image/jpeg');
-                    if ($mainUpload && $thumbUpload) {
-                        $mpath = $mainUpload['path'];
-                        $tpath = $thumbUpload['path'];
-                        @unlink($mainLocalPath);
-                        @unlink($thumbLocalPath);
-                    }
-                }
-
-                $done = $stmt->execute(array($last_id, $tempName, $mpath, $tpath));
-                if ($done) {
-                    unlink('../admincontent/v_img/default/' . $tempName);
-                }
+        foreach ($imageResult['saved'] as $image) {
+            try {
+                $done = $stmt->execute(array($last_id, $image['name'], $image['mpath'], $image['tpath']));
+            } catch (PDOException $e) {
+                error_log('Vehicle image row not saved: ' . $e->getMessage());
+                $done = false;
             }
             if ($done) {
-                $addedIdTemp = CommonBase::encrypt($dbh->lastInsertId());
-                $shop_save_msg = CommonBase::createMassageDiv(
-                                $type = 'suc', $headding = 'Successfully added', $massage = 'Advert published successfully ', 150);
-                if (isset($editbtn)) {
-                    $shop_save_msg = CommonBase::createMassageDiv(
-                                    $type = 'suc', $headding = 'Successfully Add Image', $massage = 'Advert Image adding successfully finished ', 0);
-                } else {
-                    // Session flash, not the URL - see CommonBase::encrypt()
-                    // for why a query-string-carried "encrypted" HTML blob
-                    // is forgeable and must never be trusted as safe markup.
-                    $_SESSION['_flash_shop_save_msg'] = $shop_save_msg;
-                    CommonBase::SendRedirect("vehicle_add.php");
-                }
+                $imageCount++;
+            } else {
+                VehicleImage::deleteFiles($image);
+                $imageErrors[] = $image['label'] . ': could not be saved to the database.';
             }
         }
+
+        if ($imageCount > 0) {
+            $shop_save_msg = CommonBase::createMassageDiv(
+                            $type = 'suc', $headding = 'Successfully added', $massage = $imageCount . ($imageCount == 1 ? ' image' : ' images') . ' saved.', 0);
+        }
+        if (!empty($imageErrors)) {
+            // Stay on the image form so the rejected photos can be retried.
+            $shop_save_msg .= CommonBase::createMassageDiv(
+                            $type = 'err', $headding = ($imageCount > 0) ? 'Some Images Were Not Saved' : 'Image Not Saved',
+                            $massage = VehicleImage::errorHtml($imageErrors), 0);
+        } elseif (!isset($editbtn)) {
+            // Session flash, not the URL - see CommonBase::encrypt()
+            // for why a query-string-carried "encrypted" HTML blob
+            // is forgeable and must never be trusted as safe markup.
+            $_SESSION['_flash_shop_save_msg'] = $shop_save_msg;
+            CommonBase::SendRedirect("vehicle_add.php");
+        }
+    } else {
+        $shop_save_msg = CommonBase::createMassageDiv(
+                        $type = 'err', $headding = 'Image Not Saved', $massage = 'The vehicle could not be identified. Open it from Vehicle Manager and add the images there.', 0);
     }
 }
 
@@ -418,8 +364,16 @@ if (isset($_POST['carsale_editvehicle'])) {
         $pro_save_msg =
                 CommonBase::createMassageDiv(
                         $type = 'err', $headding = "Please Add Special Offer Tick !", $massage = '', 100);
+    } elseif (($stockNoError = Vehicle::getStockNoError($stock_no, $vid_d)) !== null) {
+        $pro_save_msg =
+                CommonBase::createMassageDiv(
+                        $type = 'err', $headding = "Check the Stock ID No", $massage = $stockNoError, 100);
     } else {
-
+        // A form without the field (e.g. a page left open since before it
+        // existed) must not wipe the saved number.
+        $stockNoToSave = isset($_POST['stock_no']) ?
+                Vehicle::normalizeStockNo($stock_no) :
+                (Vehicle::getVehicle($vid_d)['stock_no'] ?? null);
 
 //        $useradd = CommonBase::getcarsaleIdforadd();
 //        if ($utype == "admin") {
@@ -442,7 +396,7 @@ if (isset($_POST['carsale_editvehicle'])) {
             yearmonth=?, mileage=?, price=?, highestoffer=?, ac=?, ps=?, pw=?, pm=?, `abs`=?, tv=?, cd=?, dvd=?, aw=?, airbag=?, 
             r_camera=?, foglamp=?, sunroof=?, leather=?, winkermirror=?, rearwiper=?, skey=?, other_op=?,  
             updateu=?, updatet=?, search=? , `ref` = ?,    fk_category= ?, registed_number= ?,fk_price_type = ?,
-            special_offer=?,special_offer_price=?,fk_mileage=?
+            special_offer=?,special_offer_price=?,fk_mileage=?,stock_no=?
             Where `Id` = ?";
 
         $stmt = $dbh->prepare($quary);
@@ -495,12 +449,18 @@ if (isset($_POST['carsale_editvehicle'])) {
             $so,
             $so_price,
             CommonBase::decrypt($fk_mileage),
+            $stockNoToSave,
             $vid_d
         ));
         if ($done) {
             $shop_save_msg = CommonBase::createMassageDiv(
                             $type = 'suc', $headding = 'Successfully Updated', $massage = 'Advert Updated successfully ', 0);
         }
+    }
+    // The edit and sell popups only print $shop_save_msg, so the errors set
+    // above were never shown and a rejected save looked like nothing happened.
+    if ($pro_save_msg !== null) {
+        $shop_save_msg = $pro_save_msg;
     }
 }
 
@@ -546,107 +506,54 @@ if (isset($_POST['updateImage'])) {
 
     $id = CommonBase::decrypt($Id);
 
-    if (is_numeric($id)) {
-        $upload = new http_upload('en');
-        $file = $upload->getFiles();
-        $allfiles = array();
-        $fcount = FALSE;
-        foreach ($file as $currentFile) {
-            $t = array("jpg", "png", "gif", "webp", "JPG", "JPEG");
-            //$currentFile->_chmod
-            $currentFile->setValidExtensions($t, $mode = 'accept');
-            if (PEAR::isError($currentFile)) {
-                //error of file
-            } elseif ($currentFile->isValid()) {
-                $currentFile->setName('real');
-                //   $final_dir = $this->getDir($posision_cr);
-
-                $dest_dir = '../admincontent/v_img/default/';
-                if (@!is_dir($dest_dir)) {
-                    mkdir($dest_dir);
-                }
-                $dest_name = $currentFile->moveTo($dest_dir);
-                if (PEAR::isError($dest_name)) {
-                    //  $this->setError($dest_name->getMessage());
-                    error_log('File upload error: ' . $dest_name->getMessage());
-                } else {
-                    $realname = $currentFile->getProp('real');
-                    $imgfullPath = $dest_dir . $dest_name;
-                    $arr_f['name'] = $dest_name;
-                    $arr_f['path'] = $dest_dir;
-                    array_push($allfiles, $arr_f);
-                    $fcount = true;
-                }
-            } else {
-                //no file
-            }
-        }
-
-        $prv_image = Vehicle::getImageById($id);
-
-        $stmt = $dbh->prepare("Update advert_images SET image_name=? , mpath=?  ,tpath=? , `_status`=1 WHERE `Id` = ?  ");
-        foreach ($allfiles as $key => $value) {
-            if (file_exists($value['path'] . $value['name'])) {
-                $tempName = $value['name'];
-                $thumb = new Thumbnail($value['path'] . $value['name']);         // Contructor and set source image file
-                $thumb->img_watermark = "../" . $_SESSION['app_pro']['img_watermark_thumb'];     // [OPTIONAL] set watermark source file, only PNG format [RECOMENDED ONLY WITH GD 2 ]
-                $thumb->size(350, 200);                  // [OPTIONAL] set the biggest width and height for thumbnail
-                $thumb->quality = 90;
-                $thumb->img_watermark_Valing = 'BOTTOM';        // [OPTIONAL] set watermark vertical position, TOP | CENTER | BOTTOM
-                $thumb->img_watermark_Haling = 'RIGHT';
-                $thumb->process();               // generate image
-                $thumbLocalPath = "../admincontent/v_img/thumb/" . $tempName;
-                $status = $thumb->save($thumbLocalPath);            // save your thumbnail to file
-                if ($status) {
-                    $tempName = $value['name'];
-                    $thumb = new Thumbnail($value['path'] . $value['name']);         // Contructor and set source image file
-                    $thumb->img_watermark = "../" . $_SESSION['app_pro']['img_watermark'];       // [OPTIONAL] set watermark source file, only PNG format [RECOMENDED ONLY WITH GD 2 ]
-                    $thumb->size(800, 600);                  // [OPTIONAL] set the biggest width and height for thumbnail
-                    $thumb->quality = 90;
-                    $thumb->img_watermark_Valing = 'BOTTOM';        // [OPTIONAL] set watermark vertical position, TOP | CENTER | BOTTOM
-                    $thumb->img_watermark_Haling = 'RIGHT';
-                    $thumb->process();               // generate image
-                    $mainLocalPath = "../admincontent/v_img/" . $tempName;
-                    $status = $thumb->save($mainLocalPath);            // save your thumbnail to file
-                }
-
-                $mpath = "admincontent/v_img/";
-                $tpath = "admincontent/v_img/thumb/";
-                if (S3Storage::isConfigured() && $status) {
-                    $mainUpload = S3Storage::uploadSplit($mainLocalPath, 'vehicles/main', $tempName, 'image/jpeg');
-                    $thumbUpload = S3Storage::uploadSplit($thumbLocalPath, 'vehicles/thumb', $tempName, 'image/jpeg');
-                    if ($mainUpload && $thumbUpload) {
-                        $mpath = $mainUpload['path'];
-                        $tpath = $thumbUpload['path'];
-                        @unlink($mainLocalPath);
-                        @unlink($thumbLocalPath);
-                    }
-                }
-
-                $done = $stmt->execute(array($tempName, $mpath, $tpath, $id));
-                if ($done) {
-                    unlink('../admincontent/v_img/default/' . $tempName);
-                    CommonBase::deleteStoredFile($prv_image['tpath'] . $prv_image['image_name']);
-                    CommonBase::deleteStoredFile($prv_image['mpath'] . $prv_image['image_name']);
+    $prv_image = is_numeric($id) ? Vehicle::getImageById($id) : null;
+    if (empty($prv_image)) {
+        $imageErrors = array('This image no longer exists. Refresh the page and try again.');
+    } else {
+        $imageResult = VehicleImage::processUploads(800, 600);
+        $imageErrors = $imageResult['errors'];
+        foreach ($imageResult['saved'] as $key => $image) {
+            $done = false;
+            if ($key === 0) { // one row can hold one image
+                try {
+                    $stmt = $dbh->prepare("Update advert_images SET image_name=? , mpath=?  ,tpath=? , `_status`=1 WHERE `Id` = ?  ");
+                    $done = $stmt->execute(array($image['name'], $image['mpath'], $image['tpath'], $id));
+                } catch (PDOException $e) {
+                    error_log('Vehicle image row not updated: ' . $e->getMessage());
                 }
             }
             if ($done) {
+                // The old files go only after the row points at the new ones.
+                VehicleImage::deleteFiles($prv_image);
                 $shop_save_msg = CommonBase::createMassageDiv(
                                 $type = 'suc', $headding = 'Successfully Changed', $massage = 'Advert Image Changed successfully ', 0);
+            } else {
+                VehicleImage::deleteFiles($image);
+                $imageErrors[] = $image['label'] . ': could not be saved.';
             }
         }
+    }
+    if (!empty($imageErrors)) {
+        $shop_save_msg .= CommonBase::createMassageDiv(
+                        $type = 'err', $headding = 'Image Not Changed', $massage = VehicleImage::errorHtml($imageErrors), 0);
     }
 }
 
 if (isset($_POST['carsale_Sell'])) {
 
     $id = CommonBase::decrypt($_GET['vid']);
-    if (
-            is_numeric($id) &&
-            is_numeric($sellp)
-    ) {
+    // The form's own validation accepts "8,250,000", so accept it here too.
+    $sellp = is_string($sellp) ? trim($sellp) : '';
+    $sellPrice = preg_match('/^(\d+|\d{1,3}(,\d{3})+)(\.\d{1,2})?$/', $sellp) ? (float) str_replace(',', '', $sellp) : 0;
+    if ($sellPrice <= 0) {
+        $shop_save_msg = CommonBase::createMassageDiv(
+                        $type = 'err', $headding = 'Vehicle Not Marked as Sold', $massage = 'Please enter a selling price greater than zero, using numbers only (for example 8250000 or 8,250,000).', 0);
+    } elseif ($sellPrice > 99999999.99) { // selling_price is double(10,2)
+        $shop_save_msg = CommonBase::createMassageDiv(
+                        $type = 'err', $headding = 'Vehicle Not Marked as Sold', $massage = 'The selling price is too large. The highest price that can be saved is 99,999,999.99.', 0);
+    } elseif (is_numeric($id)) {
         $stmt = $dbh->prepare("UPDATE advert set flow = 2 , selling_price = ? WHERE `Id`=? ");
-        $done = $stmt->execute(array($sellp,$id));
+        $done = $stmt->execute(array($sellPrice,$id));
         if ($done) {
                $shop_save_msg = CommonBase::createMassageDiv(
                             $type = 'suc', $headding = 'Successfully Updated', $massage = 'Selling price added successfully ', 0);
@@ -665,7 +572,7 @@ if (isset($_POST['carsale_Sell_remove'])) {
         $done = $stmt->execute(array($id));
         if ($done) {
                $shop_save_msg = CommonBase::createMassageDiv(
-                            $type = 'err', $headding = 'Successfully Removed', $massage = 'Selling price Removed successfully ', 0);
+                            $type = 'suc', $headding = 'Sale Removed', $massage = 'The vehicle is back in stock as unsold ', 0);
         }
     }
 }

@@ -99,7 +99,13 @@ $id = $id ?? null;
                     'autoScale': 'false',
                     'transitionIn': 'none',
                     'transitionOut': 'none',
-                    'type': 'iframe'
+                    'type': 'iframe',
+                    // Set by vehicle_sell.php / vehicle_edit.php only when they saved something.
+                    'afterClose': function() {
+                        if (window.vehicleManagerNeedsReload) {
+                            window.location.reload();
+                        }
+                    }
                 });
 
 
@@ -253,6 +259,16 @@ $id = $id ?? null;
 
                                             </div> 
                                             <div class="row-fluid">
+                                                <div class="span3">
+                                                    <div class="control-group">
+                                                        <label for="stock_no" class="control-label">Stock ID No</label>
+                                                        <div class="controls ">
+                                                            <input type="text" name="stock_no" id="stock_no" placeholder="SBCL 1234" value="<?= is_string($_GET['stock_no'] ?? null) ? htmlspecialchars($_GET['stock_no'], ENT_QUOTES, 'UTF-8') : '' ?>" />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row-fluid">
                                                 <div id="formCenter" class="span3">
                                                     <div class="control-group">
                                                         <label for="select2" class="control-label">Chasi</label>
@@ -322,6 +338,7 @@ $id = $id ?? null;
                                         <thead>
                                             <tr>
                                                 <th>Ref #</th>
+                                                <th>Stock ID No</th>
                                                 <th>Stock</th>
                                                 <th>Make</th>
                                                 <th>Model</th>
@@ -344,6 +361,7 @@ $id = $id ?? null;
                                                 ?>
                                                 <tr  >
                                                     <td><?= $row['Id'] ?></td>
+                                                    <td><?= htmlspecialchars($row['stock_no'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
                                                     <td><?= Vehicle::getname($row['fk_stock'], "stock"); ?></td>
                                                     <td><?= Vehicle::getname($row['fk_make'], "make"); ?></td>
                                                     <td><?= Vehicle::getname($row['fk_model'], "model") . " - " . $row['modeltxt'] ?></td>
@@ -361,7 +379,7 @@ $id = $id ?? null;
                                                             <div style="color:#F00 ; font-weight:bold"><?= CommonBase::formatMoney($row['special_offer_price'], 0) ?></div>
                                                         <? } ?></td>
                                                     <td><a href="<?= CommonBase::getServer() . $img['mpath'] . $img['image_name'] ?>" class="popup_img"><?= CommonBase::createImage(CommonBase::getServer() . $img['tpath'] . $img['image_name'], 50, 20) ?></a></td>
-                                                    <td class="" style="padding: 0"> <a style="float: right;margin: 5px; margin-bottom: 0px; z-index: 999" title="<?= ($row['flow'] == 2) ? CommonBase::getname($row['fk_price_type'], "price_type") . ' ' . CommonBase::formatMoney($row['selling_price'], 0) : "" ?>" class="btn  <?= ($row['flow'] == 1) ? "btn-warning" : "btn-danger tip" ?> btn-small popup" href="vehicle_sell.php?vid=<?= CommonBase::encrypt($row['Id']) ?>">
+                                                    <td class="" style="padding: 0"> <a style="float: right;margin: 5px; margin-bottom: 0px; z-index: 999" title="<?= ($row['flow'] == 2) ? CommonBase::getname($row['fk_price_type'], "price_type") . ' ' . CommonBase::formatMoney($row['selling_price'], 0) . ' - click to put back in stock' : "In stock - click to mark as sold" ?>" class="btn  <?= ($row['flow'] == 1) ? "btn-warning" : "btn-danger tip" ?> btn-small popup" href="vehicle_sell.php?vid=<?= CommonBase::encrypt($row['Id']) ?>">
                                                             <?= ($row['flow'] == 1) ? "sold" : "unsold" ?></a></td>
                                                     <td style="padding: 0"> <a style="float: right;margin: 5px; margin-bottom: 0px; z-index: 999" class="btn btn-success btn-small popup" href="vehicle_edit.php?vid=<?= CommonBase::encrypt($row['Id']) ?>">
                                                             View &amp; Edit</a></td>
@@ -379,6 +397,7 @@ $id = $id ?? null;
                                         <tfoot>
                                             <tr>
                                                 <th>#</th>
+                                                <th>Stock ID No</th>
                                                 <th>Stock</th>
                                                 <th>Make</th>
                                                 <th>Model</th>

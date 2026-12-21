@@ -9,6 +9,7 @@ This is the form you use to put a new car up for sale on the website. When you s
 The form asks for:
 
 **Basic identification**
+- Stock ID No — your own stock number, such as `SBCL 1234`. You type it; the system never makes one up. Typing just `1234` or `sbcl-1234` also works and is saved as `SBCL 1234`. It is optional, so you can leave it blank and add it later, but two vehicles can't share the same number. Customers don't see it on the website.
 - Stock (which stock category it belongs to)
 - Category / Type
 - Make, Model, and free-text model description
@@ -39,7 +40,7 @@ AC, Power Steering (PS), Power Windows (PW), Power Mirrors (PM), ABS, TV, CD, DV
 
 This is your **inventory browser** — a searchable, filterable list of every vehicle currently in the system (whether sold or not). Use it to:
 
-- **Search/filter** your stock by Stock category, Category, Body Type, Colour, Make, Model, Transmission, Chassis number, a free-text keyword, or a specific reference/ID number.
+- **Search/filter** your stock by Stock ID No, Stock category, Category, Body Type, Colour, Make, Model, Transmission, Chassis number, a free-text keyword, or a specific reference/ID number.
 - **Edit** any vehicle's details (opens the same form as Add Vehicle, pre-filled with its current info).
 - **Mark a vehicle as sold** (see below).
 
@@ -54,7 +55,7 @@ From Vehicle Manager, you can mark any vehicle as sold. This:
 
 ## Unsold List
 
-A quick, **printable report** of every vehicle still in stock (not yet sold) — showing reference number, make, model, chassis, colour, and its feature flags at a glance. It opens as a pop-up window with a "Print" button, useful for a quick physical inventory sheet or handing to someone who needs a paper list.
+A quick, **printable report** of every vehicle still in stock (not yet sold) — showing reference number, Stock ID No, make, model, chassis, colour, and its feature flags at a glance. It opens as a pop-up window with a "Print" button, useful for a quick physical inventory sheet or handing to someone who needs a paper list.
 
 ## How This Connects to the Public Website
 

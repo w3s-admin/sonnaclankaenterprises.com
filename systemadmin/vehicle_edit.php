@@ -52,6 +52,10 @@ $rw = $vdetails['rearwiper'];
 $sk = $vdetails['skey'];
 $Options = $vdetails['other_op'];
 $ref = $vdetails['ref'];
+// Keep what was typed when a save was rejected, otherwise show the saved value.
+if (!isset($_POST['carsale_editvehicle']) || $pro_save_msg === null) {
+    $stock_no = $vdetails['stock_no'] ?? '';
+}
 $Category = $vdetails['fk_category'];
 $reg_num = $vdetails['registed_number'];
 $price_type = $vdetails['fk_price_type'];
@@ -120,6 +124,9 @@ $so_price = ($vdetails['special_offer_price'] == 0) ? "" : $vdetails['special_of
         <div class="row-fluid">
             <div class="span12">
                 <?= (isset($shop_save_msg)) ? $shop_save_msg : "" ?>
+                <? if (strpos($shop_save_msg ?? '', 'alert-success') !== false) { ?>
+                    <script type="text/javascript">window.parent.vehicleManagerNeedsReload = true; // read by vehicle_manager.php when this popup closes</script>
+                <? } ?>
                 <div class="tabbable "> <!-- Only required for left/right tabs -->
                     <ul class="nav nav-tabs">
                         <li class="active"><a href="#tab1" data-toggle="tab">Property</a></li>
@@ -129,6 +136,16 @@ $so_price = ($vdetails['special_offer_price'] == 0) ? "" : $vdetails['special_of
                     <div class="tab-content">
                         <div class="tab-pane active" id="tab1">
                             <form class="form-horizontal" id="form_validate_addpro" action=""  enctype="multipart/form-data"  method="post">
+                                <div class="form-row row-fluid">
+                                    <div class="span12">
+                                        <div class="row-fluid">
+                                            <label class="form-label span3" for="stock_no">Stock ID No</label>
+                                            <div class="span5 controls sel" >
+                                                <input type="text" name="stock_no" id="stock_no" maxlength="30" placeholder="SBCL 1234" value="<?= is_string($stock_no) ? htmlspecialchars($stock_no, ENT_QUOTES, 'UTF-8') : '' ?>"/>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                                 <div class="form-row row-fluid">
                                     <div class="span12">
                                         <div class="row-fluid">
@@ -544,9 +561,9 @@ $so_price = ($vdetails['special_offer_price'] == 0) ? "" : $vdetails['special_of
                                                     <div><strong>Update</strong></div>
                                                     <form class="form-horizontal imgfrm" id="form_validate_img" action=""  enctype="multipart/form-data"  method="post">
                                                         <input type="hidden" value="<?= CommonBase::encrypt($value['Id']) ?>" name="Id" />
-                                                        <input type="file" name="fileinput" class="nostyle span4" id="file"  style="margin: 0"/>
+                                                        <input type="file" name="fileinput" accept="<?= VehicleImage::acceptAttribute() ?>" class="nostyle span4" id="file"  style="margin: 0"/>
                                                         <button class="btn btn-warning" type="submit" name="updateImage"  ><i class="icon-file icon-white"></i> Update</button>
-                                                        <button class="btn btn-danger" type="submit" name="DelImg"  onclick="confirm('Are you Sure ?')" ><i class="icon-remove"></i></button>
+                                                        <button class="btn btn-danger" type="submit" name="DelImg"  onclick="return confirm('Are you Sure ?')" ><i class="icon-remove"></i></button>
                                                     </form>
                                                 </div>   
                                             </div>
@@ -565,7 +582,7 @@ $so_price = ($vdetails['special_offer_price'] == 0) ? "" : $vdetails['special_of
                                             <div class="row-fluid">
                                                 <label class="form-label span3" for="name">Image 1<small> (default)</small></label>
                                                 <div class="grid-inputs span8" >
-                                                    <input type="file" name="fileinput" class="nostyle span5" id="file"  style="margin: 0"/>
+                                                    <input type="file" name="fileinput" accept="<?= VehicleImage::acceptAttribute() ?>" class="nostyle span5" id="file"  style="margin: 0"/><div><small><?= VehicleImage::limitHint() ?></small></div>
 
 
                                                 </div>   
@@ -582,7 +599,7 @@ $so_price = ($vdetails['special_offer_price'] == 0) ? "" : $vdetails['special_of
 
                                         $('#addScnt').live('click', function() {
                                             //   $('<p class="imagTxt">Image ' + i + '<label for="p_scnts"><input type="file" id="p_scnt" size="20" name="p_scnt_' + i + '" value="" placeholder="Input Value" /></label> <a href="#" id="remScnt"   ><img src="images/Delete.png" width="20" border="0"  /></a></p>').appendTo(scntDiv);
-                                            $('<div class="form-row row-fluid"><div class="span12"><div class="row-fluid"><label class="form-label span3" for="name">Image ' + i + '</label><div class="grid-inputs span8" ><input type="file" name="fileinput' + i + '" id="fileinput' + i + '" class="nostyle span6" style="margin: 0" /> <a id="remScnt" href="#" class="btn btn-danger" ><i class="icon-remove"></i></a>  </div></div></div></div>').appendTo(scntDiv);
+                                            $('<div class="form-row row-fluid"><div class="span12"><div class="row-fluid"><label class="form-label span3" for="name">Image ' + i + '</label><div class="grid-inputs span8" ><input type="file" name="fileinputs[]" id="fileinput' + i + '" class="nostyle span6" style="margin: 0" /> <a id="remScnt" href="#" class="btn btn-danger" ><i class="icon-remove"></i></a>  </div></div></div></div>').appendTo(scntDiv);
 
                                             i++;
     //                                                        

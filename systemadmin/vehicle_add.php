@@ -5,7 +5,9 @@ $fk_mileage = 1;
 $price_type = 1;
 CommonBase::IsAdminUser();
 
-$shop_save_msg = null;
+// Keep the message vehicleController.php just set (e.g. why an image was
+// rejected); the flash message only applies after its redirect.
+$shop_save_msg = $shop_save_msg ?? null;
 if (!empty($_SESSION['_flash_shop_save_msg'])) {
     $shop_save_msg = $_SESSION['_flash_shop_save_msg'];
     unset($_SESSION['_flash_shop_save_msg']);
@@ -241,6 +243,16 @@ $Options = $Options ?? null;
                                     if (!is_numeric($last_id)) {
                                         ?>
                                         <form class="form-horizontal" id="form_validate_addpro" action=""  enctype="multipart/form-data"  method="post">
+                                            <div class="form-row row-fluid">
+                                                <div class="span12">
+                                                    <div class="row-fluid">
+                                                        <label class="form-label span3" for="stock_no">Stock ID No</label>
+                                                        <div class="span5 controls sel" >
+                                                            <input type="text" name="stock_no" id="stock_no" maxlength="30" placeholder="SBCL 1234" value="<?= is_string($stock_no) ? htmlspecialchars($stock_no, ENT_QUOTES, 'UTF-8') : '' ?>"/>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
                                             <div class="form-row row-fluid">
                                                 <div class="span12">
                                                     <div class="row-fluid">
@@ -617,7 +629,7 @@ $Options = $Options ?? null;
                                                     <div class="row-fluid">
                                                         <label class="form-label span3" for="name">Image 1<small> (default)</small></label>
                                                         <div class="grid-inputs span8" >
-                                                            <input type="file" name="fileinput" class="nostyle span5" id="file"  style="margin: 0"/>
+                                                            <input type="file" name="fileinput" accept="<?= VehicleImage::acceptAttribute() ?>" class="nostyle span5" id="file"  style="margin: 0"/><div><small><?= VehicleImage::limitHint() ?></small></div>
 
 
                                                         </div>   
@@ -634,7 +646,7 @@ $Options = $Options ?? null;
 
                                                 $('#addScnt').live('click', function() {
                                                     //   $('<p class="imagTxt">Image ' + i + '<label for="p_scnts"><input type="file" id="p_scnt" size="20" name="p_scnt_' + i + '" value="" placeholder="Input Value" /></label> <a href="#" id="remScnt"   ><img src="images/Delete.png" width="20" border="0"  /></a></p>').appendTo(scntDiv);
-                                                    $('<div class="form-row row-fluid"><div class="span12"><div class="row-fluid"><label class="form-label span3" for="name">Image ' + i + '</label><div class="grid-inputs span8" ><input type="file" name="fileinput' + i + '" id="fileinput' + i + '" class="nostyle span5" style="margin: 0" /> <a id="remScnt" href="#" class="btn btn-danger" ><i class="icon-remove"></i></a>  </div></div></div></div>').appendTo(scntDiv);
+                                                    $('<div class="form-row row-fluid"><div class="span12"><div class="row-fluid"><label class="form-label span3" for="name">Image ' + i + '</label><div class="grid-inputs span8" ><input type="file" name="fileinputs[]" id="fileinput' + i + '" class="nostyle span5" style="margin: 0" /> <a id="remScnt" href="#" class="btn btn-danger" ><i class="icon-remove"></i></a>  </div></div></div></div>').appendTo(scntDiv);
 
                                                     i++;
                                                     //                                                        

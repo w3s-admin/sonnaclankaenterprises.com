@@ -28,5 +28,7 @@ if (!defined('APP_ENV_LOADED')) {
             }
         }
     }
-    unset($__autoload);
+    // This file runs in the global scope, so its loop variables would otherwise
+    // leak into the pages: $key pre-filled the Vehicle Manager keyword search.
+    unset($__autoload, $dotenv, $loaded, $key, $value);
 }

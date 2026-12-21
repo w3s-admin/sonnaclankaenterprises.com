@@ -12,6 +12,9 @@ $key = isset($_GET['key']) ? $_GET['key'] : '';
 // path-traversal-looking value - this endpoint must not become a way to
 // fetch arbitrary objects elsewhere in the (shared) bucket.
 $projectFolder = trim(getenv('AWS_STORAGE_FOLDER') ?: '', '/');
+if ($projectFolder === '') {
+    error_log('s3-image.php: AWS_STORAGE_FOLDER is not set, so no S3 image can be served (check .env and vendor/)');
+}
 if ($key === '' || strpos($key, '..') !== false || $projectFolder === '' || strpos($key, $projectFolder . '/') !== 0) {
     http_response_code(404);
     exit;
