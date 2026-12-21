@@ -497,7 +497,7 @@
                     <i class="ri-phone-line"></i>
                     <div>
                         <h5>Hotline</h5>
-                        <a href="tel:+94112339311">+94 11 233 9311</a>
+                        <a href="tel:+94777366463">+94 77 736 6463</a>
                     </div>
                 </div>
                 <div class="qf-item" data-motion="grid-item">

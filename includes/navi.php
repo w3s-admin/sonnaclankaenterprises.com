@@ -252,8 +252,8 @@ function isPageActive($page_name)
 
                     </ul>
                     <div class="other-options md-none">
-                        <a href="tel:+94112339311" class="header-phone">
-                            <i class="ri-phone-fill"></i> +94 11 233 9311
+                        <a href="tel:+94777366463" class="header-phone">
+                            <i class="ri-phone-fill"></i> +94 77 736 6463
                         </a>
                         <div class="option-item">
                             <a href="used_japanese_vehicles.php" class="btn-brand btn-brand-primary">Our Listing</a>
@@ -293,11 +293,7 @@ function isPageActive($page_name)
             </li>
             <li>
                 <b>Hotline:</b>
-                <a href="tel:+94112339311">+94 11 233 9311</a>
-            </li>
-            <li>
-                <b>Mobile:</b>
-                <a href="tel:+94777366463">+94 777 366 463</a>
+                <a href="tel:+94777366463">+94 77 736 6463</a>
             </li>
             <li>
                 <b>Hours:</b>

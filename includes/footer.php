@@ -178,7 +178,7 @@
                 <ul>
                     <li><span><i class="ri-map-pin-line"></i> No 25, 11/6, Galle Road, Colombo 06, Sri Lanka</span></li>
                     <li><a href="mailto:info@sonnaclankaenterprises.com"><i class="ri-mail-line"></i> info@sonnaclankaenterprises.com</a></li>
-                    <li><a href="tel:+94112339311"><i class="ri-phone-line"></i> +94 11 233 9311</a></li>
+                    <li><a href="tel:+94777366463"><i class="ri-phone-line"></i> +94 77 736 6463</a></li>
                 </ul>
             </div>
         </div>

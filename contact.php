@@ -269,8 +269,7 @@
                 <div class="contact-detail-card brand-card" data-motion="grid-item">
                     <span class="cd-icon"><i class="ri-phone-line"></i></span>
                     <h3>Call Us</h3>
-                    <a href="tel:+94112339311">Hotline: +94 11 233 9311</a>
-                    <a href="tel:+94777366463">Mobile: +94 777 366 463</a>
+                    <a href="tel:+94777366463">Hotline: +94 77 736 6463</a>
                 </div>
                 <div class="contact-detail-card brand-card" data-motion="grid-item">
                     <span class="cd-icon"><i class="ri-mail-line"></i></span>

@@ -354,7 +354,7 @@ $vehicle =  new FrontVehicle($row);
                         <span class="vd-spec"><i class="ri-gas-station-line"></i> <?php echo $vehicle->fuel; ?></span>
                     </div>
                     <div class="vd-hero-actions">
-                        <a href="tel:+94112339311" class="btn-brand btn-brand-primary"><i class="ri-phone-fill"></i> +94 11 233 9311</a>
+                        <a href="tel:+94777366463" class="btn-brand btn-brand-primary"><i class="ri-phone-fill"></i> +94 77 736 6463</a>
                         <a href="https://wa.me/94777366463?text=Hello%20Sonnac%20Lanka%20Enterprises%2C%20I'm%20interested%20in%20the%20<?php echo urlencode($vehicle->getLimitTitle()); ?>" target="_blank" class="btn-brand btn-brand-outline"><i class="ri-whatsapp-line"></i> WhatsApp Us</a>
                     </div>
                 </div>
@@ -453,7 +453,7 @@ $vehicle =  new FrontVehicle($row);
                         <div class="brand-card vd-price-card" data-motion="reveal">
                             <div class="vd-price-card-label">Price</div>
                             <div class="vd-price-card-value"><?php echo  $vehicle->price; ?></div>
-                            <a href="tel:+94112339311" class="btn-brand btn-brand-primary"><i class="ri-phone-fill"></i> Call Now</a>
+                            <a href="tel:+94777366463" class="btn-brand btn-brand-primary"><i class="ri-phone-fill"></i> Call Now</a>
                             <a href="https://wa.me/94777366463?text=Hello%20Sonnac%20Lanka%20Enterprises%2C%20I'm%20interested%20in%20the%20<?php echo urlencode($vehicle->getLimitTitle()); ?>" target="_blank" class="btn-brand btn-brand-outline"><i class="ri-whatsapp-line"></i> Chat on WhatsApp</a>
                         </div>
 
