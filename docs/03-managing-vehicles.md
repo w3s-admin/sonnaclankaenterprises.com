@@ -11,7 +11,7 @@ The form asks for:
 **Basic identification**
 - Stock ID No — your own stock number, such as `SBCL 1234`. You type it; the system never makes one up. Typing just `1234` or `sbcl-1234` also works and is saved as `SBCL 1234`. It is optional, so you can leave it blank and add it later, but two vehicles can't share the same number. Customers don't see it on the website.
 - Stock (which stock category it belongs to)
-- Category / Type
+- Category / Type (add, rename or delete types under **Vehicle Attributes > Vehicle Type**; a type still used by a vehicle can't be deleted)
 - Make, Model, and free-text model description
 - Body Type
 - Chassis Number

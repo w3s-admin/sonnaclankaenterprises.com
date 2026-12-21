@@ -16,7 +16,8 @@ $vdetails = Vehicle::getVehicle($id);
 
 $Stock = $vdetails['fk_stock'];
 $vtype = $vdetails['fk_type'];
-$vehicleGroup = ($vtype == 17) ? 'motorcycle' : 'car'; // 17 = Motor Bicycle in the `type` table
+// Matched by name, like the Type dropdown script below: the Id differs between databases.
+$vehicleGroup = (trim((string) Vehicle::getname($vtype, 'type')) === 'Motor Bicycle') ? 'motorcycle' : 'car';
 $Make = $vdetails['fk_make'];
 $Model = $vdetails['fk_model'];
 $Modeltxt = $vdetails['modeltxt'];

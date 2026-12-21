@@ -100,7 +100,7 @@ Go to **Vehicles → Unsold List**. This should open as a normal page (not a pop
 
 ## Test 7 — Vehicle Attribute Managers
 
-These seven pages control the dropdown options used on the Add Vehicle form: **Make, Model, Colour, Body Type, Transmission, Fuel Type, Engine Capacity** (all under **Vehicle Attributes** in the sidebar).
+These eight pages control the dropdown options used on the Add Vehicle form: **Vehicle Type, Make, Model, Colour, Body Type, Transmission, Fuel Type, Engine Capacity** (all under **Vehicle Attributes** in the sidebar).
 
 Test one of them fully — **Colour Manager** is the simplest:
 
