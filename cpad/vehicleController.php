@@ -30,6 +30,19 @@ function getDefaultPriceTypeId($dbh) {
     return $id;
 }
 
+// A price box left empty arrives as '', which a database in strict mode refuses
+// for a number column (HTTP 500 on save). 0 is what non-strict databases store.
+function blankPriceToZero($price) {
+    return $price === '' ? 0 : $price;
+}
+
+// The mileage unit is a disabled select on Add and not on the Edit form, so the
+// browser does not send it. Null (shown as KM) is saved then, not an invalid ''.
+function mileageUnitId($encryptedId) {
+    $id = CommonBase::decrypt($encryptedId);
+    return is_numeric($id) ? (int) $id : null;
+}
+
 // Every action this file handles below (add/edit/delete vehicle, image and
 // document management, sale/customer assignment, internal search) is an
 // admin-only mutation or admin-only internal lookup. This file is loaded
@@ -230,7 +243,7 @@ $EngineCapacity = CommonBase::decrypt(${'fk_engine_capacity'});
             $Grade,
             $ym,
             $km,
-            $Price,
+            blankPriceToZero($Price),
             CommonBase::chktoDB($ho),
             CommonBase::chktoDB($ac),
             CommonBase::chktoDB($ps),
@@ -263,8 +276,8 @@ $EngineCapacity = CommonBase::decrypt(${'fk_engine_capacity'});
             $reg_num,
             getDefaultPriceTypeId($dbh),
             $so,
-            $so_price,
-            CommonBase::decrypt($fk_mileage),
+            blankPriceToZero($so_price),
+            mileageUnitId($fk_mileage),
             Vehicle::normalizeStockNo($stock_no),
         ));
         // var_dump($done);exit;
@@ -396,7 +409,7 @@ if (isset($_POST['carsale_editvehicle'])) {
             yearmonth=?, mileage=?, price=?, highestoffer=?, ac=?, ps=?, pw=?, pm=?, `abs`=?, tv=?, cd=?, dvd=?, aw=?, airbag=?, 
             r_camera=?, foglamp=?, sunroof=?, leather=?, winkermirror=?, rearwiper=?, skey=?, other_op=?,  
             updateu=?, updatet=?, search=? , `ref` = ?,    fk_category= ?, registed_number= ?,fk_price_type = ?,
-            special_offer=?,special_offer_price=?,fk_mileage=?,stock_no=?
+            special_offer=?,special_offer_price=?,fk_mileage=COALESCE(?, fk_mileage),stock_no=?
             Where `Id` = ?";
 
         $stmt = $dbh->prepare($quary);
@@ -419,7 +432,7 @@ if (isset($_POST['carsale_editvehicle'])) {
             $Grade,
             $ym,
             $km,
-            $Price,
+            blankPriceToZero($Price),
             CommonBase::chktoDB($ho),
             CommonBase::chktoDB($ac),
             CommonBase::chktoDB($ps),
@@ -447,8 +460,8 @@ if (isset($_POST['carsale_editvehicle'])) {
             $reg_num,
             getDefaultPriceTypeId($dbh),
             $so,
-            $so_price,
-            CommonBase::decrypt($fk_mileage),
+            blankPriceToZero($so_price),
+            mileageUnitId($fk_mileage),
             $stockNoToSave,
             $vid_d
         ));
