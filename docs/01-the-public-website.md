@@ -41,7 +41,7 @@ Tells visitors who you are: your company history (established 2003), what you do
 
 ## 5. The Contact Page
 
-- A contact form — when a visitor fills this in and submits, it's **emailed directly to your business email** (`info@sonnaclankaenterprises.com`). You don't need to log into anything to receive these — they just arrive in your inbox like a normal email.
+- A contact form — when a visitor fills this in and submits, it's **emailed directly to your business email** (`yumnaarafath@gmail.com`). You don't need to log into anything to receive these — they just arrive in your inbox like a normal email.
 - Your address, phone numbers, and business hours, clearly listed.
 - An embedded map showing exactly where your office is.
 

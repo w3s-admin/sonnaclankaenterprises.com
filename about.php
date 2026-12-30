@@ -445,7 +445,7 @@
                     <h2>A Trusted Name In Quality Vehicle Imports Since 2003</h2>
                     <p>Sonnac Lanka Enterprises was established in 2003 as a used-vehicle importer, exporter, and auction-bidding support coordinator. Over the years we've built a strong reputation among customers who value straight answers and vehicles that arrive exactly as described.</p>
                     <p>We stay closely tuned to both the Sri Lankan and international automobile markets, working directly with overseas auction houses so we're able to source, purchase, and move a vehicle within hours when the right one comes up — no unnecessary delays, no unnecessary middlemen.</p>
-                    <p>Today we operate from our office on Galle Road in Colombo, and to date we've supplied more than 1,500 vehicles to customers across Sri Lanka and beyond. Every purchase is backed by our team directly — real people you can call, not a support ticket queue.</p>
+                    <p>Today we operate from our office on Stanley Thilakarathne Mawatha in Nugegoda, and to date we've supplied more than 1,500 vehicles to customers across Sri Lanka and beyond. Every purchase is backed by our team directly — real people you can call, not a support ticket queue.</p>
                     <div class="about-feature-list" data-motion-group>
                         <div class="about-feature-item" data-motion="grid-item">
                             <i class="ri-auction-line"></i>
@@ -490,7 +490,7 @@
                     <i class="ri-map-pin-line"></i>
                     <div>
                         <h5>Address</h5>
-                        <p>No 25, 11/6, Galle Road, Colombo 06</p>
+                        <p>229, Stanley Thilakarathne Mawatha, Nugegoda</p>
                     </div>
                 </div>
                 <div class="qf-item" data-motion="grid-item">
@@ -504,7 +504,7 @@
                     <i class="ri-mail-line"></i>
                     <div>
                         <h5>Email</h5>
-                        <a href="mailto:info@sonnaclankaenterprises.com">info@sonnaclankaenterprises.com</a>
+                        <a href="mailto:yumnaarafath@gmail.com">yumnaarafath@gmail.com</a>
                     </div>
                 </div>
                 <div class="qf-item" data-motion="grid-item">

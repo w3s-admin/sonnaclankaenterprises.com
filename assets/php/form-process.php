@@ -48,7 +48,7 @@ if (empty($_POST["message"])) {
     $message = $_POST["message"];
 }
 
-$EmailTo = "info@sonnaclankaenterprises.com";
+$EmailTo = "yumnaarafath@gmail.com";
 
 $Subject = "New Message Received";
 

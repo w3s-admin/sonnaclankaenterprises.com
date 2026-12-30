@@ -442,9 +442,9 @@ $vehicle =  new FrontVehicle($row);
                     <?php endif; ?>
 
                     <h2 class="vd-section-title">Location</h2>
-                    <div class="vd-location-text"><i class="ri-map-pin-line"></i> No 25, 11/6, Galle Road, Colombo 06, Sri Lanka</div>
+                    <div class="vd-location-text"><i class="ri-map-pin-line"></i> 229, Stanley Thilakarathne Mawatha, Nugegoda, Sri Lanka</div>
                     <div class="vd-map">
-                        <iframe src="https://www.google.com/maps?q=No+25,+11%2F6,+Galle+Road,+Colombo+06,+Sri+Lanka&output=embed" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                        <iframe src="https://www.google.com/maps?q=Sonnac+Lanka+Enterprises,+227a+Stanley+Tilakaratne+Mawatha,+Nugegoda&output=embed" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
                     </div>
 
                 </div>

@@ -289,7 +289,7 @@ function isPageActive($page_name)
         <ul class="contact-box list-style" data-motion="reveal">
             <li>
                 <b>Address:</b>
-                <p>No 25, 11/6, Galle Road, Colombo 06, Sri Lanka</p>
+                <p>229, Stanley Thilakarathne Mawatha, Nugegoda, Sri Lanka</p>
             </li>
             <li>
                 <b>Hotline:</b>
@@ -301,7 +301,7 @@ function isPageActive($page_name)
             </li>
             <li>
                 <b>Email:</b>
-                <a href="mailto:info@sonnaclankaenterprises.com">info@sonnaclankaenterprises.com</a>
+                <a href="mailto:yumnaarafath@gmail.com">yumnaarafath@gmail.com</a>
             </li>
         </ul>
         <ul class="social-profile list-style" data-motion="reveal">
@@ -312,7 +312,7 @@ function isPageActive($page_name)
             </li>
         </ul>
         <div class="comp-map" data-motion="reveal">
-            <iframe src="https://www.google.com/maps?q=No+25,+11%2F6,+Galle+Road,+Colombo+06,+Sri+Lanka&output=embed" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+            <iframe src="https://www.google.com/maps?q=Sonnac+Lanka+Enterprises,+227a+Stanley+Tilakaratne+Mawatha,+Nugegoda&output=embed" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
         </div>
     </div>
 </div>

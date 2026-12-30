@@ -264,7 +264,7 @@
                 <div class="contact-detail-card brand-card" data-motion="grid-item">
                     <span class="cd-icon"><i class="ri-map-pin-line"></i></span>
                     <h3>Our Location</h3>
-                    <p>No 25, 11/6, Galle Road,<br>Colombo 06, Sri Lanka</p>
+                    <p>229, Stanley Thilakarathne Mawatha,<br>Nugegoda, Sri Lanka</p>
                 </div>
                 <div class="contact-detail-card brand-card" data-motion="grid-item">
                     <span class="cd-icon"><i class="ri-phone-line"></i></span>
@@ -274,7 +274,7 @@
                 <div class="contact-detail-card brand-card" data-motion="grid-item">
                     <span class="cd-icon"><i class="ri-mail-line"></i></span>
                     <h3>Email Us</h3>
-                    <a href="mailto:info@sonnaclankaenterprises.com">info@sonnaclankaenterprises.com</a>
+                    <a href="mailto:yumnaarafath@gmail.com">yumnaarafath@gmail.com</a>
                 </div>
                 <div class="contact-detail-card brand-card" data-motion="grid-item">
                     <span class="cd-icon"><i class="ri-time-line"></i></span>
@@ -335,7 +335,7 @@
 
                 <div class="contact-side">
                     <div class="contact-map-card brand-card" data-motion="reveal">
-                        <iframe src="https://www.google.com/maps?q=No+25,+11%2F6,+Galle+Road,+Colombo+06,+Sri+Lanka&output=embed" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                        <iframe src="https://www.google.com/maps?q=Sonnac+Lanka+Enterprises,+227a+Stanley+Tilakaratne+Mawatha,+Nugegoda&output=embed" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
                     </div>
                     <div class="contact-social-card brand-card" data-motion="reveal">
                         <h4>Follow Us</h4>

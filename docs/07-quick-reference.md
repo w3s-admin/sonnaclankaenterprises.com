@@ -13,7 +13,7 @@ A cheat-sheet for common tasks. For full explanations, see the linked guide.
 | Give a staff member their own login | Admin Panel → **User → Add User** ([details](05-staff-accounts.md)) |
 | See who has admin access | Admin Panel → **User → User Manager** |
 | Log into the admin panel | Go to `sonnaclankaenterprises.com/systemadmin/` ([details](02-the-admin-panel.md)) |
-| Check what a customer submitted through the Contact form | Check your email inbox at `info@sonnaclankaenterprises.com` — submissions arrive there directly, no login needed |
+| Check what a customer submitted through the Contact form | Check your email inbox at `yumnaarafath@gmail.com` — submissions arrive there directly, no login needed |
 | See what customers can do on the website | [The Public Website](01-the-public-website.md) |
 | Understand the newsletter/email feature (currently off) | [Newsletter & Email Tools](06-newsletter-emails.md) |
 
